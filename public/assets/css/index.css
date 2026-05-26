@@ -136,13 +136,14 @@ main {
     position: relative;
     width: 100%;
     max-width: 800px;
+    max-height: calc(100vh - 190px);
     aspect-ratio: 16/9;
     border-radius: var(--radius-lg);
     overflow: hidden;
     background: #0f1824;
     border: 2px solid #cddff5;
     box-shadow: 0 12px 36px rgba(22, 67, 128, 0.16);
-    transition: aspect-ratio 0.35s ease, max-width 0.35s ease;
+    transition: aspect-ratio 0.35s ease, max-width 0.35s ease, max-height 0.35s ease;
 }
 
 .frame-overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; z-index: 15; display: none; }
@@ -450,14 +451,10 @@ main {
     position: relative;
     max-width: 100%;
     width: fit-content;
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    border: 2px solid #d5e6fb;
-    box-shadow: 0 8px 24px rgba(22, 67, 128, 0.12);
-    background: #eaf3ff;
     display: flex;
     justify-content: center;
     align-items: center;
+    background: transparent;
 }
 
 .preview-image-container img {
@@ -467,6 +464,8 @@ main {
     height: auto;
     object-fit: contain;
     display: block;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
+    border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 .admin-container { max-width: 1000px; margin: 2rem auto; width: 100%; padding: 0 1.5rem; }

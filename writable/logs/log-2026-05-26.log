@@ -1,0 +1,49 @@
+ERROR - 2026-05-26 07:30:49 --> Error connecting to the database: mysqli_sql_exception: No connection could be made because the target machine actively refused it in C:\GRAVITY\photobox\system\Database\MySQLi\Connection.php:201
+Stack trace:
+#0 C:\GRAVITY\photobox\system\Database\MySQLi\Connection.php(201): mysqli->real_connect('localhost', 'photobox', Object(SensitiveParameterValue), 'photobox', 3306, '', 0)
+#1 C:\GRAVITY\photobox\system\Database\BaseConnection.php(555): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#2 C:\GRAVITY\photobox\system\Database\BaseConnection.php(795): CodeIgniter\Database\BaseConnection->initialize()
+#3 C:\GRAVITY\photobox\system\Database\BaseBuilder.php(1647): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#4 C:\GRAVITY\photobox\system\Model.php(255): CodeIgniter\Database\BaseBuilder->get()
+#5 C:\GRAVITY\photobox\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#6 C:\GRAVITY\photobox\app\Controllers\Home.php(16): CodeIgniter\BaseModel->findAll()
+#7 C:\GRAVITY\photobox\system\CodeIgniter.php(974): App\Controllers\Home->index()
+#8 C:\GRAVITY\photobox\system\CodeIgniter.php(520): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Home))
+#9 C:\GRAVITY\photobox\system\CodeIgniter.php(363): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#10 C:\GRAVITY\photobox\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#11 C:\GRAVITY\photobox\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#12 C:\GRAVITY\photobox\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#13 {main}
+
+Next CodeIgniter\Database\Exceptions\DatabaseException: No connection could be made because the target machine actively refused it in C:\GRAVITY\photobox\system\Database\MySQLi\Connection.php:231
+Stack trace:
+#0 C:\GRAVITY\photobox\system\Database\BaseConnection.php(555): CodeIgniter\Database\MySQLi\Connection->connect(false)
+#1 C:\GRAVITY\photobox\system\Database\BaseConnection.php(795): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\GRAVITY\photobox\system\Database\BaseBuilder.php(1647): CodeIgniter\Database\BaseConnection->query('SELECT *\nFROM `...', Array, false)
+#3 C:\GRAVITY\photobox\system\Model.php(255): CodeIgniter\Database\BaseBuilder->get()
+#4 C:\GRAVITY\photobox\system\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+#5 C:\GRAVITY\photobox\app\Controllers\Home.php(16): CodeIgniter\BaseModel->findAll()
+#6 C:\GRAVITY\photobox\system\CodeIgniter.php(974): App\Controllers\Home->index()
+#7 C:\GRAVITY\photobox\system\CodeIgniter.php(520): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Home))
+#8 C:\GRAVITY\photobox\system\CodeIgniter.php(363): CodeIgniter\CodeIgniter->handleRequest(NULL, Object(Config\Cache), false)
+#9 C:\GRAVITY\photobox\system\Boot.php(417): CodeIgniter\CodeIgniter->run()
+#10 C:\GRAVITY\photobox\system\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+#11 C:\GRAVITY\photobox\public\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))
+#12 {main}
+CRITICAL - 2026-05-26 07:30:49 --> CodeIgniter\Database\Exceptions\DatabaseException: Unable to connect to the database.
+Main connection [MySQLi]: No connection could be made because the target machine actively refused it
+[Method: GET, Route: /]
+in SYSTEMPATH\Database\BaseConnection.php on line 606.
+ 1 SYSTEMPATH\Database\BaseConnection.php(795): CodeIgniter\Database\BaseConnection->initialize()
+ 2 SYSTEMPATH\Database\BaseBuilder.php(1647): CodeIgniter\Database\BaseConnection->query('SELECT *
+FROM `frames`
+WHERE `status` = :status:', [...], false)
+ 3 SYSTEMPATH\Model.php(255): CodeIgniter\Database\BaseBuilder->get()
+ 4 SYSTEMPATH\BaseModel.php(676): CodeIgniter\Model->doFindAll(0, 0)
+ 5 APPPATH\Controllers\Home.php(16): CodeIgniter\BaseModel->findAll()
+ 6 SYSTEMPATH\CodeIgniter.php(974): App\Controllers\Home->index()
+ 7 SYSTEMPATH\CodeIgniter.php(520): CodeIgniter\CodeIgniter->runController(Object(App\Controllers\Home))
+ 8 SYSTEMPATH\CodeIgniter.php(363): CodeIgniter\CodeIgniter->handleRequest(null, Object(Config\Cache), false)
+ 9 SYSTEMPATH\Boot.php(417): CodeIgniter\CodeIgniter->run()
+10 SYSTEMPATH\Boot.php(68): CodeIgniter\Boot::runCodeIgniter(Object(CodeIgniter\CodeIgniter))
+11 FCPATH\index.php(59): CodeIgniter\Boot::bootWeb(Object(Config\Paths))

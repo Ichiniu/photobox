@@ -33,25 +33,34 @@
                 <div id="flash-overlay" class="flash-overlay"></div>
             </div>
 
-            <div class="action-panel" style="gap: 1rem; flex-wrap: wrap; justify-content: center;">
+            <div class="action-container" style="width: 100%; max-width: 800px; display: flex; justify-content: center; position: relative;">
                 <input type="file" id="file-uploader" accept="image/*" style="display: none;">
-                <button id="btn-camera-toggle" class="btn btn-secondary" type="button">
-                    Matikan Kamera
-                </button>
-                <button id="btn-start" class="btn btn-primary">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-                    Langkah 3 - Mulai Berfoto (Spasi)
-                </button>
-                <button id="btn-upload-mode" class="btn btn-secondary" type="button" style="background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.15);">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                    Unggah Foto (Upload)
-                </button>
-                <div id="slot-actions" class="action-panel" style="display: none; width: auto; gap: 0.8rem;">
-                    <button id="btn-slot-retake" class="btn btn-danger" onclick="retakeCurrentSlot()">
+                
+                <!-- Idle Actions -->
+                <div id="idle-actions" class="action-panel" style="display: flex; gap: 1rem; width: 100%; justify-content: center;">
+                    <button id="btn-camera-toggle" class="btn btn-secondary" type="button" style="flex: 1; justify-content: center;">
+                        Matikan Kamera
+                    </button>
+                    <button id="btn-start" class="btn btn-primary" style="flex: 1.5; justify-content: center;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                        Mulai Berfoto (Spasi)
+                    </button>
+                    <button id="btn-upload-mode" class="btn btn-secondary" type="button" style="flex: 1; justify-content: center; background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.15);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        Unggah Foto
+                    </button>
+                </div>
+
+                <!-- Slot Actions -->
+                <div id="slot-actions" class="action-panel" style="display: none; gap: 1rem; width: 100%; justify-content: center;">
+                    <button id="btn-slot-abort" class="btn btn-secondary" onclick="abortSession()" style="flex: 1; justify-content: center;">
+                        Batal Sesi
+                    </button>
+                    <button id="btn-slot-retake" class="btn btn-danger" onclick="retakeCurrentSlot()" style="flex: 1; justify-content: center;">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
                         Ulangi (Esc)
                     </button>
-                    <button id="btn-slot-next" class="btn btn-success" onclick="saveCurrentSlot()">
+                    <button id="btn-slot-next" class="btn btn-success" onclick="saveCurrentSlot()" style="flex: 1.5; justify-content: center;">
                         Lanjut (Enter)
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                     </button>
@@ -252,6 +261,28 @@ const kioskBranding = document.getElementById('kiosk-branding');
 const slotActions = document.getElementById('slot-actions');
 const btnSlotRetake = document.getElementById('btn-slot-retake');
 const btnSlotNext = document.getElementById('btn-slot-next');
+const btnSlotAbort = document.getElementById('btn-slot-abort');
+
+function setActionState(state) {
+    const idlePanel = document.getElementById('idle-actions');
+    if (state === 'idle') {
+        if (idlePanel) idlePanel.style.display = 'flex';
+        if (slotActions) slotActions.style.display = 'none';
+    } else if (state === 'session') {
+        if (idlePanel) idlePanel.style.display = 'none';
+        if (slotActions) slotActions.style.display = 'flex';
+    }
+}
+
+function abortSession() {
+    if (confirm('Apakah Anda yakin ingin membatalkan sesi foto ini? Semua progress akan dihapus.')) {
+        if (isUploadMode) {
+            resetSessionUI();
+        } else {
+            resetSessionUI();
+        }
+    }
+}
 
 async function startCamera() {
     try {
@@ -636,8 +667,11 @@ async function selectFrame(element) {
 
     const container = document.querySelector('.viewport-container');
     if (container && frameImg.naturalWidth && frameImg.naturalHeight) {
+        const ratio = frameImg.naturalWidth / frameImg.naturalHeight;
         container.style.aspectRatio = `${frameImg.naturalWidth} / ${frameImg.naturalHeight}`;
-        container.style.maxWidth = (frameImg.naturalWidth / frameImg.naturalHeight) < 1 ? '420px' : '800px';
+        container.style.maxWidth = ratio < 1 
+            ? `min(420px, calc((100vh - 190px) * ${ratio}))` 
+            : `min(800px, calc((100vh - 190px) * ${ratio}))`;
     }
 
     selectedFrameMeta = {
@@ -722,8 +756,9 @@ async function startPhotoSession() {
         kioskFrameOverlay.style.zIndex = selectedFrameMeta.hasTransparentSlots ? '10' : '1';
         kioskSlotsContainer.style.zIndex = selectedFrameMeta.hasTransparentSlots ? '2' : '2';
         kioskBranding.textContent = `- ${frameName} -`;
-        btnStart.style.display = 'none';
-        btnCameraToggle.style.display = 'none';
+        setActionState('session');
+        btnSlotNext.disabled = true;
+        btnSlotRetake.disabled = true;
 
         resizeKioskStripToTemplate();
         renderKioskSlots();
@@ -774,9 +809,9 @@ async function startUploadSession() {
         kioskFrameOverlay.style.zIndex = selectedFrameMeta.hasTransparentSlots ? '10' : '1';
         kioskSlotsContainer.style.zIndex = selectedFrameMeta.hasTransparentSlots ? '2' : '2';
         kioskBranding.textContent = `- ${frameName} -`;
-        btnStart.style.display = 'none';
-        btnCameraToggle.style.display = 'none';
-        if (btnUploadMode) btnUploadMode.style.display = 'none';
+        setActionState('session');
+        btnSlotNext.disabled = true;
+        btnSlotRetake.disabled = true;
 
         resizeKioskStripToTemplate();
         renderKioskSlots();
@@ -791,6 +826,9 @@ async function startUploadSession() {
 function promptUploadForSlot(slotNum) {
     updateKioskSlotsUI();
     updateViewportSlotsUI(slotNum);
+    setActionState('session');
+    btnSlotNext.disabled = true;
+    btnSlotRetake.disabled = true;
     
     // Render an upload placeholder inside the active slot
     const activeSlotDiv = document.getElementById(`viewport-slot-${slotNum}`);
@@ -1033,7 +1071,7 @@ function captureSingleSlot(slotNum) {
 
     video.style.display = 'none';
 
-    slotActions.style.display = 'flex';
+    setActionState('session');
     btnSlotNext.disabled = false;
     btnSlotRetake.disabled = false;
 }
@@ -1056,7 +1094,9 @@ function retakeCurrentSlot() {
 
     viewportPreviewImg.style.display = 'none';
     viewportPreviewImg.src = '';
-    slotActions.style.display = 'none';
+    setActionState('session');
+    btnSlotNext.disabled = true;
+    btnSlotRetake.disabled = true;
 
     if (isUploadMode) {
         promptUploadForSlot(currentTakeNumber);
@@ -1090,7 +1130,9 @@ async function saveCurrentSlot() {
 
         viewportPreviewImg.style.display = 'none';
         viewportPreviewImg.src = '';
-        slotActions.style.display = 'none';
+        setActionState('session');
+        btnSlotNext.disabled = true;
+        btnSlotRetake.disabled = true;
 
         if (result.all_captured) {
             finalizeSession();
@@ -1172,12 +1214,9 @@ function resetSessionUI() {
     kioskStripContainer.style.display = 'none';
     carouselPanel.style.display = 'block';
     filterPanel.style.display = 'block';
-    btnStart.style.display = 'flex';
-    btnCameraToggle.style.display = 'flex';
-    if (btnUploadMode) btnUploadMode.style.display = 'flex';
+    setActionState('idle');
     viewportPreviewImg.style.display = 'none';
     viewportPreviewImg.src = '';
-    slotActions.style.display = 'none';
     updateCameraControls();
 
     if (selectedFrameMeta) {
@@ -1445,7 +1484,7 @@ function confirmCrop() {
         viewportPreviewImg.style.objectFit = 'cover';
     }
 
-    slotActions.style.display = 'flex';
+    setActionState('session');
     btnSlotNext.disabled = false;
     btnSlotRetake.disabled = false;
 
