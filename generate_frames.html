@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Frame Template Generator</title>
+    <style>
+        body { background: #1a1a2e; color: white; font-family: 'Segoe UI', sans-serif; padding: 2rem; text-align: center; }
+        canvas { display: block; margin: 1rem auto; border: 2px solid rgba(255,255,255,0.1); }
+        .controls { margin: 1rem 0; }
+        button { background: #8b5cf6; color: white; border: none; padding: 0.8rem 2rem; border-radius: 8px; cursor: pointer; font-size: 1rem; margin: 0.5rem; }
+        button:hover { background: #7c3aed; }
+        h2 { color: #e0e0e0; margin-top: 2rem; }
+        .grid { display: flex; gap: 2rem; justify-content: center; flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+    <h1>🎨 Frame Template Generator (3×2 Grid - 6 Slots)</h1>
+    <p style="color: #999;">Click the button to download each frame as transparent PNG. Layout: 1200×1800px</p>
+    
+    <div class="grid">
+        <!-- Frame 1 -->
+        <div>
+            <h2>Template 1: Neon Glow Strip</h2>
+            <canvas id="frame1" width="1200" height="1800"></canvas>
+            <button onclick="downloadCanvas('frame1', 'neon_glow_strip.png')">⬇ Download Neon Glow Strip</button>
+        </div>
+        
+        <!-- Frame 2 -->
+        <div>
+            <h2>Template 2: Botanical Elegance</h2>
+            <canvas id="frame2" width="1200" height="1800"></canvas>
+            <button onclick="downloadCanvas('frame2', 'botanical_elegance.png')">⬇ Download Botanical Elegance</button>
+        </div>
+    </div>
+
+    <script>
+    // Layout constants matching getLayoutConfig(6) with cols=3, rows=2
+    const WIDTH = 1200;
+    const HEIGHT = 1800;
+    const PADDING = 30;
+    const GAP = 15;
+    const BRANDING_HEIGHT = 120;
+    const COLS = 3;
+    const ROWS = 2;
+    
+    const cellW = Math.floor((WIDTH - PADDING * 2 - GAP * (COLS - 1)) / COLS);
+    const cellH = Math.floor((HEIGHT - PADDING * 2 - GAP * (ROWS - 1) - BRANDING_HEIGHT) / ROWS);
+
+    function getCellPositions() {
+        const positions = [];
+        for (let row = 0; row < ROWS; row++) {
+            for (let col = 0; col < COLS; col++) {
+                const x = PADDING + col * (cellW + GAP);
+                const y = PADDING + row * (cellH + GAP);
+                positions.push({ x, y, w: cellW, h: cellH });
+            }
+        }
+        return positions;
+    }
+
+    // ─── Helper Drawing Functions ─────────────────────────
+    function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.arcTo(x + w, y, x + w, y + r, r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+        ctx.lineTo(x + r, y + h);
+        ctx.arcTo(x, y + h, x, y + h - r, r);
+        ctx.lineTo(x, y + r);
+        ctx.arcTo(x, y, x + r, y, r);
+        ctx.closePath();
+    }
+
+    // Draw decorative corner accents
+    function drawCornerAccent(ctx, x, y, size, angle, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        
+        ctx.beginPath();
+        ctx.moveTo(0, size);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(size, 0);
+        ctx.stroke();
+        
+        // Small diamond
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(6, -6);
+        ctx.lineTo(12, 0);
+        ctx.lineTo(6, 6);
+        ctx.closePath();
+        ctx.fill();
+        
+        ctx.restore();
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // FRAME 1: Neon Glow Strip
+    // ═══════════════════════════════════════════════════════
+    function generateFrame1() {
+        const canvas = document.getElementById('frame1');
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+        const cells = getCellPositions();
+
+        // Background fill (semi-transparent dark)
+        ctx.fillStyle = 'rgba(10, 10, 25, 0.85)';
+        roundRect(ctx, 0, 0, WIDTH, HEIGHT, 20);
+        ctx.fill();
+
+        // Cut out photo slots (make them transparent)
+        ctx.globalCompositeOperation = 'destination-out';
+        cells.forEach(cell => {
+            roundRect(ctx, cell.x, cell.y, cell.w, cell.h, 12);
+            ctx.fill();
+        });
+        ctx.globalCompositeOperation = 'source-over';
+
+        // Neon border glow around each slot
+        cells.forEach((cell, i) => {
+            const colors = [
+                { glow: 'rgba(139, 92, 246, 0.6)', stroke: '#8b5cf6' },   // Purple
+                { glow: 'rgba(236, 72, 153, 0.6)', stroke: '#ec4899' },   // Pink
+                { glow: 'rgba(59, 130, 246, 0.6)', stroke: '#3b82f6' },   // Blue
+                { glow: 'rgba(16, 185, 129, 0.6)', stroke: '#10b981' },   // Green
+                { glow: 'rgba(245, 158, 11, 0.6)', stroke: '#f59e0b' },   // Amber
+                { glow: 'rgba(239, 68, 68, 0.6)',  stroke: '#ef4444' },   // Red
+            ];
+            const color = colors[i % colors.length];
+
+            // Outer glow
+            ctx.shadowColor = color.glow;
+            ctx.shadowBlur = 25;
+            ctx.strokeStyle = color.stroke;
+            ctx.lineWidth = 3;
+            roundRect(ctx, cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2, 14);
+            ctx.stroke();
+
+            // Inner subtle glow ring
+            ctx.shadowBlur = 12;
+            ctx.strokeStyle = color.stroke + '66';
+            ctx.lineWidth = 1.5;
+            roundRect(ctx, cell.x + 4, cell.y + 4, cell.w - 8, cell.h - 8, 8);
+            ctx.stroke();
+        });
+        ctx.shadowBlur = 0;
+
+        // Decorative scan lines (aesthetic effect)
+        ctx.globalAlpha = 0.03;
+        for (let y = 0; y < HEIGHT; y += 4) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, y, WIDTH, 1);
+        }
+        ctx.globalAlpha = 1.0;
+
+        // Top decorative line
+        const topGrad = ctx.createLinearGradient(PADDING, 0, WIDTH - PADDING, 0);
+        topGrad.addColorStop(0, 'transparent');
+        topGrad.addColorStop(0.3, '#8b5cf6');
+        topGrad.addColorStop(0.7, '#ec4899');
+        topGrad.addColorStop(1, 'transparent');
+        ctx.strokeStyle = topGrad;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(PADDING + 50, 18);
+        ctx.lineTo(WIDTH - PADDING - 50, 18);
+        ctx.stroke();
+
+        // Bottom decorative area
+        const bottomY = HEIGHT - BRANDING_HEIGHT + 10;
+        
+        // Divider line
+        const divGrad = ctx.createLinearGradient(PADDING, 0, WIDTH - PADDING, 0);
+        divGrad.addColorStop(0, 'transparent');
+        divGrad.addColorStop(0.2, 'rgba(139, 92, 246, 0.5)');
+        divGrad.addColorStop(0.8, 'rgba(236, 72, 153, 0.5)');
+        divGrad.addColorStop(1, 'transparent');
+        ctx.strokeStyle = divGrad;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(PADDING + 80, bottomY);
+        ctx.lineTo(WIDTH - PADDING - 80, bottomY);
+        ctx.stroke();
+
+        // Branding text
+        ctx.font = 'bold 36px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        
+        // Gradient text simulation
+        const textGrad = ctx.createLinearGradient(WIDTH/2 - 200, 0, WIDTH/2 + 200, 0);
+        textGrad.addColorStop(0, '#8b5cf6');
+        textGrad.addColorStop(0.5, '#ec4899');
+        textGrad.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = textGrad;
+        ctx.shadowColor = 'rgba(139, 92, 246, 0.5)';
+        ctx.shadowBlur = 15;
+        ctx.fillText('✦ NEON GLOW ✦', WIDTH / 2, bottomY + 50);
+        ctx.shadowBlur = 0;
+
+        // Subtitle
+        ctx.font = '20px "Segoe UI", sans-serif';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fillText('capture your moment', WIDTH / 2, bottomY + 85);
+
+        // Small decorative dots at corners
+        const dotColor = 'rgba(139, 92, 246, 0.6)';
+        [[25, 25], [WIDTH-25, 25], [25, HEIGHT-25], [WIDTH-25, HEIGHT-25]].forEach(([dx, dy]) => {
+            ctx.fillStyle = dotColor;
+            ctx.beginPath();
+            ctx.arc(dx, dy, 4, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Corner L-shapes
+        drawCornerAccent(ctx, 12, 12, 30, 0, 'rgba(139, 92, 246, 0.4)');
+        drawCornerAccent(ctx, WIDTH - 12, 12, 30, Math.PI / 2, 'rgba(236, 72, 153, 0.4)');
+        drawCornerAccent(ctx, WIDTH - 12, HEIGHT - 12, 30, Math.PI, 'rgba(245, 158, 11, 0.4)');
+        drawCornerAccent(ctx, 12, HEIGHT - 12, 30, -Math.PI / 2, 'rgba(16, 185, 129, 0.4)');
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // FRAME 2: Botanical Elegance
+    // ═══════════════════════════════════════════════════════
+    function generateFrame2() {
+        const canvas = document.getElementById('frame2');
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+        const cells = getCellPositions();
+
+        // Cream/warm background
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+        bgGrad.addColorStop(0, 'rgba(253, 245, 230, 0.92)');
+        bgGrad.addColorStop(0.5, 'rgba(245, 235, 220, 0.95)');
+        bgGrad.addColorStop(1, 'rgba(240, 228, 210, 0.92)');
+        roundRect(ctx, 0, 0, WIDTH, HEIGHT, 20);
+        ctx.fillStyle = bgGrad;
+        ctx.fill();
+
+        // Subtle texture pattern (tiny dots)
+        ctx.globalAlpha = 0.06;
+        for (let x = 0; x < WIDTH; x += 8) {
+            for (let y = 0; y < HEIGHT; y += 8) {
+                if (Math.random() > 0.7) {
+                    ctx.fillStyle = '#8B7355';
+                    ctx.beginPath();
+                    ctx.arc(x, y, 0.8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+        ctx.globalAlpha = 1.0;
+
+        // Draw decorative botanical vine elements
+        function drawLeaf(cx, cy, angle, size, color) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angle);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(size * 0.3, -size * 0.6, size * 0.8, -size * 0.5, size, 0);
+            ctx.bezierCurveTo(size * 0.8, size * 0.5, size * 0.3, size * 0.6, 0, 0);
+            ctx.fill();
+            
+            // Leaf vein
+            ctx.strokeStyle = color.replace(/[\d.]+\)$/, (m) => (parseFloat(m) * 0.5) + ')');
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(2, 0);
+            ctx.lineTo(size * 0.8, 0);
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+
+        function drawFlower(cx, cy, petalCount, petalSize, color, centerColor) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            for (let i = 0; i < petalCount; i++) {
+                const angle = (i / petalCount) * Math.PI * 2;
+                ctx.save();
+                ctx.rotate(angle);
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.ellipse(petalSize * 0.6, 0, petalSize, petalSize * 0.4, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            // Center
+            ctx.fillStyle = centerColor;
+            ctx.beginPath();
+            ctx.arc(0, 0, petalSize * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawVine(ctx, startX, startY, length, angle, leafColor) {
+            ctx.save();
+            ctx.translate(startX, startY);
+            ctx.rotate(angle);
+            
+            ctx.strokeStyle = 'rgba(101, 130, 82, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(length * 0.3, -length * 0.1, length * 0.6, length * 0.1, length, 0);
+            ctx.stroke();
+            
+            // Add leaves along the vine
+            for (let t = 0.2; t <= 0.8; t += 0.3) {
+                const lx = length * t;
+                const ly = Math.sin(t * Math.PI) * 8;
+                drawLeaf(lx, ly, (t < 0.5 ? -0.5 : 0.5), 18 + Math.random() * 10, leafColor);
+            }
+            
+            ctx.restore();
+        }
+
+        // Botanical decorations - corners
+        const leafGreen1 = 'rgba(101, 130, 82, 0.55)';
+        const leafGreen2 = 'rgba(78, 115, 58, 0.45)';
+        const leafGold = 'rgba(180, 150, 90, 0.4)';
+
+        // Top-left corner cluster
+        drawVine(ctx, 15, 30, 100, 0.2, leafGreen1);
+        drawVine(ctx, 20, 15, 80, 0.5, leafGreen2);
+        drawLeaf(40, 50, -0.3, 25, leafGreen1);
+        drawLeaf(70, 25, 0.6, 20, leafGold);
+        drawFlower(55, 40, 5, 10, 'rgba(220, 180, 200, 0.5)', 'rgba(200, 160, 100, 0.6)');
+
+        // Top-right corner cluster
+        drawVine(ctx, WIDTH - 15, 30, 100, Math.PI - 0.2, leafGreen1);
+        drawVine(ctx, WIDTH - 20, 15, 80, Math.PI - 0.5, leafGreen2);
+        drawLeaf(WIDTH - 40, 50, Math.PI + 0.3, 25, leafGreen1);
+        drawLeaf(WIDTH - 70, 25, Math.PI - 0.6, 20, leafGold);
+        drawFlower(WIDTH - 55, 40, 5, 10, 'rgba(220, 200, 180, 0.5)', 'rgba(200, 160, 100, 0.6)');
+
+        // Bottom-left corner cluster
+        drawVine(ctx, 15, HEIGHT - 30, 100, -0.2, leafGreen1);
+        drawVine(ctx, 20, HEIGHT - 15, 80, -0.5, leafGreen2);
+        drawLeaf(40, HEIGHT - 50, 0.3, 25, leafGreen1);
+        drawFlower(60, HEIGHT - 35, 6, 8, 'rgba(200, 170, 190, 0.5)', 'rgba(180, 150, 90, 0.6)');
+
+        // Bottom-right corner cluster
+        drawVine(ctx, WIDTH - 15, HEIGHT - 30, 100, Math.PI + 0.2, leafGreen1);
+        drawVine(ctx, WIDTH - 20, HEIGHT - 15, 80, Math.PI + 0.5, leafGreen2);
+        drawLeaf(WIDTH - 40, HEIGHT - 50, Math.PI - 0.3, 25, leafGreen1);
+        drawFlower(WIDTH - 60, HEIGHT - 35, 6, 8, 'rgba(220, 180, 180, 0.5)', 'rgba(180, 150, 90, 0.6)');
+
+        // Side decorations (scattered leaves)
+        for (let i = 0; i < 8; i++) {
+            const y = 100 + i * 200;
+            drawLeaf(8, y, 0.4 + Math.random() * 0.5, 15 + Math.random() * 8, leafGreen2);
+            drawLeaf(WIDTH - 8, y + 50, Math.PI - 0.4 - Math.random() * 0.5, 15 + Math.random() * 8, leafGreen2);
+        }
+
+        // Cut out photo slots (transparent)
+        ctx.globalCompositeOperation = 'destination-out';
+        cells.forEach(cell => {
+            roundRect(ctx, cell.x, cell.y, cell.w, cell.h, 10);
+            ctx.fill();
+        });
+        ctx.globalCompositeOperation = 'source-over';
+
+        // Elegant gold/warm borders around slots
+        cells.forEach(cell => {
+            // Double border effect
+            ctx.strokeStyle = 'rgba(180, 150, 90, 0.6)';
+            ctx.lineWidth = 3;
+            roundRect(ctx, cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2, 12);
+            ctx.stroke();
+
+            // Inner thin gold line
+            ctx.strokeStyle = 'rgba(200, 170, 100, 0.35)';
+            ctx.lineWidth = 1;
+            roundRect(ctx, cell.x + 5, cell.y + 5, cell.w - 10, cell.h - 10, 7);
+            ctx.stroke();
+
+            // Corner ornaments for each cell
+            const ornSize = 15;
+            const ornColor = 'rgba(160, 130, 70, 0.5)';
+            [[cell.x + 3, cell.y + 3, 0], 
+             [cell.x + cell.w - 3, cell.y + 3, Math.PI/2],
+             [cell.x + cell.w - 3, cell.y + cell.h - 3, Math.PI],
+             [cell.x + 3, cell.y + cell.h - 3, -Math.PI/2]
+            ].forEach(([cx, cy, angle]) => {
+                drawCornerAccent(ctx, cx, cy, ornSize, angle, ornColor);
+            });
+        });
+
+        // Branding area
+        const bottomY = HEIGHT - BRANDING_HEIGHT + 10;
+
+        // Decorative divider
+        ctx.strokeStyle = 'rgba(180, 150, 90, 0.4)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(PADDING + 120, bottomY);
+        ctx.lineTo(WIDTH / 2 - 60, bottomY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(WIDTH / 2 + 60, bottomY);
+        ctx.lineTo(WIDTH - PADDING - 120, bottomY);
+        ctx.stroke();
+
+        // Center ornament
+        ctx.fillStyle = 'rgba(160, 130, 70, 0.5)';
+        ctx.beginPath();
+        ctx.moveTo(WIDTH/2, bottomY - 8);
+        ctx.lineTo(WIDTH/2 + 8, bottomY);
+        ctx.lineTo(WIDTH/2, bottomY + 8);
+        ctx.lineTo(WIDTH/2 - 8, bottomY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Branding text
+        ctx.font = 'bold 34px Georgia, "Times New Roman", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(120, 90, 50, 0.75)';
+        ctx.fillText('❀ Botanical Elegance ❀', WIDTH / 2, bottomY + 48);
+
+        // Subtitle
+        ctx.font = 'italic 18px Georgia, "Times New Roman", serif';
+        ctx.fillStyle = 'rgba(140, 110, 70, 0.5)';
+        ctx.fillText('bloom where you are', WIDTH / 2, bottomY + 82);
+
+        // Small leaf decorations near branding
+        drawLeaf(WIDTH/2 - 200, bottomY + 50, -0.3, 14, leafGold);
+        drawLeaf(WIDTH/2 + 200, bottomY + 50, Math.PI + 0.3, 14, leafGold);
+    }
+
+    // ─── Download utility ─────────────────────────────────
+    function downloadCanvas(canvasId, filename) {
+        const canvas = document.getElementById(canvasId);
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    }
+
+    // Generate all frames on load
+    window.addEventListener('DOMContentLoaded', () => {
+        generateFrame1();
+        generateFrame2();
+    });
+    </script>
+</body>
+</html>
