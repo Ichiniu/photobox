@@ -1,0 +1,17 @@
+ERROR - 2026-06-12 01:48:16 --> Error connecting to the database: CodeIgniter\Database\Exceptions\DatabaseException: ERROR:  invalid value for parameter "client_encoding": "utf8mb4" in C:\busyarea\potobox\photobox\system\Database\Postgre\Connection.php:98
+Stack trace:
+#0 C:\busyarea\potobox\photobox\system\Database\BaseConnection.php(555): CodeIgniter\Database\Postgre\Connection->connect(false)
+#1 C:\busyarea\potobox\photobox\system\Database\BaseConnection.php(795): CodeIgniter\Database\BaseConnection->initialize()
+#2 C:\busyarea\potobox\photobox\system\Database\BaseConnection.php(1706): CodeIgniter\Database\BaseConnection->query('SELECT "table_n...')
+#3 C:\busyarea\potobox\photobox\system\Database\BaseConnection.php(1726): CodeIgniter\Database\BaseConnection->listTables()
+#4 C:\busyarea\potobox\photobox\system\Database\MigrationRunner.php(821): CodeIgniter\Database\BaseConnection->tableExists('migrations')
+#5 C:\busyarea\potobox\photobox\system\Database\MigrationRunner.php(173): CodeIgniter\Database\MigrationRunner->ensureTable()
+#6 C:\busyarea\potobox\photobox\system\Commands\Database\Migrate.php(89): CodeIgniter\Database\MigrationRunner->latest(NULL)
+#7 C:\busyarea\potobox\photobox\system\CLI\SignalTrait.php(245): CodeIgniter\Commands\Database\Migrate::CodeIgniter\Commands\Database\{closure}()
+#8 C:\busyarea\potobox\photobox\system\Commands\Database\Migrate.php(88): CodeIgniter\Commands\Database\Migrate->withSignalsBlocked(Object(Closure))
+#9 C:\busyarea\potobox\photobox\system\CLI\Commands.php(72): CodeIgniter\Commands\Database\Migrate->run(Array)
+#10 C:\busyarea\potobox\photobox\system\CLI\Console.php(47): CodeIgniter\CLI\Commands->run('migrate', Array)
+#11 C:\busyarea\potobox\photobox\system\Boot.php(442): CodeIgniter\CLI\Console->run()
+#12 C:\busyarea\potobox\photobox\system\Boot.php(166): CodeIgniter\Boot::runCommand(Object(CodeIgniter\CLI\Console))
+#13 C:\busyarea\potobox\photobox\spark(87): CodeIgniter\Boot::bootSpark(Object(Config\Paths))
+#14 {main}
