@@ -9,71 +9,85 @@
 </head>
 <body>
 
-    <header class="glass-panel">
+    <header>
         <div class="logo"><?= esc($settings['app_name']) ?></div>
-            <a href="<?= site_url('admin/frames') ?>" class="nav-link nav-link-admin">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 2px;"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-                Kelola Frame
-            </a>
-        </nav>
+        <a href="<?= site_url('admin/frames') ?>" class="nav-link nav-link-admin" id="btn-manage-frame">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            Manage Frame
+        </a>
     </header>
 
     <main>
         <div class="capture-layout">
+
+            <!-- Filter Tabs Row (above video) -->
+            <div class="filter-tabs-row" id="filter-tabs-row">
+                <button class="filter-tab active" data-filter="none" id="ftab-original">Original</button>
+                <button class="filter-tab" data-filter="bw" id="ftab-bw">B&amp;W</button>
+                <button class="filter-tab" data-filter="sepia" id="ftab-sepia">Sepia</button>
+                <button class="filter-tab" data-filter="cold" id="ftab-cold">Cold</button>
+                <button class="filter-tab" data-filter="warm" id="ftab-warm">Warm</button>
+                <button class="filter-tab" data-filter="crema" id="ftab-crema">Crema</button>
+                <button class="filter-tab" data-filter="clarendon" id="ftab-clarendon">Clarendon</button>
+            </div>
+
+            <!-- Video Viewport -->
             <div class="viewport-container">
-                <video id="camera-stream" autoplay playsinline class="filter-calm"></video>
-                <div id="camera-off-state" class="camera-off-state" style="display: none;">Kamera mati</div>
+                <video id="camera-stream" autoplay playsinline class="filter-none"></video>
+                <div id="camera-off-state" class="camera-off-state" style="display: none;">Camera is off</div>
                 <div id="viewport-slots-container" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 10; display: none; box-sizing: border-box;"></div>
                 <img id="viewport-preview-img" src="" alt="Capture Preview" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 12;">
                 <img id="current-frame-overlay" class="frame-overlay" src="" alt="Frame Overlay">
-                <div id="countdown-overlay" class="countdown-overlay" style="background: transparent !important;">
+                <div id="countdown-overlay" class="countdown-overlay">
                     <div id="countdown-number" class="countdown-number">5</div>
                     <div id="capture-indicator" class="capture-indicator"></div>
                 </div>
                 <div id="flash-overlay" class="flash-overlay"></div>
             </div>
 
-            <div class="action-container" style="width: 100%; max-width: 800px; display: flex; justify-content: center; position: relative;">
+            <!-- Action Buttons -->
+            <div class="action-container">
                 <input type="file" id="file-uploader" accept="image/*" style="display: none;">
-                
+
                 <!-- Idle Actions -->
-                <div id="idle-actions" class="action-panel" style="display: flex; gap: 1rem; width: 100%; justify-content: center;">
-                    <button id="btn-camera-toggle" class="btn btn-secondary" type="button" style="flex: 1; justify-content: center;">
-                        Matikan Kamera
+                <div id="idle-actions" class="action-panel" style="display: flex; width: 100%;">
+                    <button id="btn-camera-toggle" class="btn btn-secondary" type="button" style="flex: 1;">
+                        Turn off Camera
                     </button>
-                    <button id="btn-start" class="btn btn-primary" style="flex: 1.5; justify-content: center;">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-                        Mulai Berfoto (Spasi)
+                    <button id="btn-start" class="btn btn-primary" style="flex: 1.6;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                        Start Photo (Space)
                     </button>
-                    <button id="btn-upload-mode" class="btn btn-secondary" type="button" style="flex: 1; justify-content: center; background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.15);">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                        Unggah Foto
+                    <button id="btn-upload-mode" class="btn btn-secondary" type="button" style="flex: 1;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        Upload Photo
                     </button>
                 </div>
 
                 <!-- Slot Actions -->
-                <div id="slot-actions" class="action-panel" style="display: none; gap: 1rem; width: 100%; justify-content: center;">
-                    <button id="btn-slot-abort" class="btn btn-secondary" onclick="abortSession()" style="flex: 1; justify-content: center;">
-                        Batal Sesi
+                <div id="slot-actions" class="action-panel" style="display: none; width: 100%;">
+                    <button id="btn-slot-abort" class="btn btn-secondary" onclick="abortSession()" style="flex: 1;">Cancel</button>
+                    <button id="btn-slot-retake" class="btn btn-danger" onclick="retakeCurrentSlot()" style="flex: 1;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+                        Retake (Esc)
                     </button>
-                    <button id="btn-slot-retake" class="btn btn-danger" onclick="retakeCurrentSlot()" style="flex: 1; justify-content: center;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
-                        Ulangi (Esc)
-                    </button>
-                    <button id="btn-slot-next" class="btn btn-success" onclick="saveCurrentSlot()" style="flex: 1.5; justify-content: center;">
-                        Lanjut (Enter)
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    <button id="btn-slot-next" class="btn btn-success" onclick="saveCurrentSlot()" style="flex: 1.6;">
+                        Save/Next (Enter)
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                     </button>
                 </div>
             </div>
         </div>
 
+        <!-- Sidebar -->
         <div class="sidebar-layout">
-            <div class="carousel-container glass-panel" id="carousel-panel" style="padding: 1rem; border-radius: var(--radius-lg);">
-                <div class="carousel-title">Langkah 1 - Pilih Frame Template</div>
+
+            <!-- Step 1: Select Frame -->
+            <div class="sidebar-card" id="carousel-panel">
+                <div class="sidebar-card-title">Step 1 – Select Frame</div>
                 <div class="carousel-track" id="frame-carousel">
                     <?php if (empty($frames)): ?>
-                        <div style="font-size: 0.8rem; color: var(--text-muted); padding: 0.8rem 0;">Belum ada frame aktif.</div>
+                        <div class="no-frame-placeholder">No active frame.</div>
                     <?php else: ?>
                         <?php foreach ($frames as $index => $frame): ?>
                             <div class="frame-item <?= $index === 0 ? 'selected' : '' ?>"
@@ -88,32 +102,40 @@
                 </div>
             </div>
 
-            <div id="kiosk-strip-container" class="glass-panel" style="display: none !important; padding: 1.2rem 1rem; border-radius: var(--radius-lg); align-items: center; justify-content: center; flex-direction: column; width: 100%;">
-                <div class="carousel-title" style="margin-bottom: 0.8rem; width: 100%; text-align: left;">Pratinjau Frame</div>
-                <div class="strip-preview-kiosk" id="kiosk-strip" style="aspect-ratio: 2/3; height: 480px; width: 320px; box-sizing: border-box;">
+            <!-- Kiosk Strip Preview (session mode) -->
+            <div id="kiosk-strip-container" class="sidebar-card" style="display: none !important; align-items: center; justify-content: center; flex-direction: column;">
+                <div class="sidebar-card-title" style="width: 100%;">Frame Preview</div>
+                <div class="strip-preview-kiosk" id="kiosk-strip" style="aspect-ratio: 2/3; height: 400px; width: 240px; box-sizing: border-box;">
                     <div id="kiosk-slots-container" style="width: 100%; height: 100%; position: relative; z-index: 2; box-sizing: border-box;"></div>
                     <img id="kiosk-frame-overlay" src="" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; object-fit: fill;">
                     <div class="strip-branding" id="kiosk-branding">-</div>
                 </div>
             </div>
 
-            <div class="filter-selector glass-panel" id="filter-panel" style="padding: 1rem; border-radius: var(--radius-lg);">
-                <div class="carousel-title">Langkah 2 - Pilih Tone Filter</div>
-                <div class="filter-grid">
-                    <button class="filter-btn active" data-filter="none">Original</button>
-                    <button class="filter-btn" data-filter="clarendon">Clarendon</button>
-                    <button class="filter-btn" data-filter="gingham">Gingham</button>
-                    <button class="filter-btn" data-filter="juno">Juno Glow</button>
-                    <button class="filter-btn" data-filter="crema">Crema Tone</button>
-                    <button class="filter-btn" data-filter="mono">Cyber Mono</button>
+            <!-- Navigation Shortcuts -->
+            <div class="shortcut-panel" id="shortcut-panel">
+                <div class="shortcut-title">Navigation Shortcuts</div>
+                <div class="shortcut-item">
+                    <span class="shortcut-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                        Start Photo
+                    </span>
+                    <span class="key-badge">Space</span>
                 </div>
-            </div>
-
-            <div class="shortcut-panel">
-                <div class="carousel-title" style="margin-bottom: 0.6rem;">Shortcut Navigasi</div>
-                <div class="shortcut-item"><span>Mulai Foto</span><span class="key-badge">Spasi</span></div>
-                <div class="shortcut-item"><span>Simpan/Lanjut</span><span class="key-badge">Enter</span></div>
-                <div class="shortcut-item"><span>Ulangi (Retake)</span><span class="key-badge">Esc</span></div>
+                <div class="shortcut-item">
+                    <span class="shortcut-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        Save/Next
+                    </span>
+                    <span class="key-badge">Enter</span>
+                </div>
+                <div class="shortcut-item">
+                    <span class="shortcut-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+                        Retake
+                    </span>
+                    <span class="key-badge">Esc</span>
+                </div>
             </div>
         </div>
     </main>
@@ -253,7 +275,7 @@ const btnCameraToggle = document.getElementById('btn-camera-toggle');
 const btnUploadMode = document.getElementById('btn-upload-mode');
 const fileUploader = document.getElementById('file-uploader');
 const carouselPanel = document.getElementById('carousel-panel');
-const filterPanel = document.getElementById('filter-panel');
+const filterPanel = document.getElementById('filter-panel') || document.getElementById('filter-tabs-row');
 const kioskStripContainer = document.getElementById('kiosk-strip-container');
 const kioskSlotsContainer = document.getElementById('kiosk-slots-container');
 const kioskFrameOverlay = document.getElementById('kiosk-frame-overlay');
@@ -312,7 +334,7 @@ function stopCamera() {
 
 function updateCameraControls() {
     cameraOffState.style.display = isCameraOn ? 'none' : 'flex';
-    btnCameraToggle.textContent = isCameraOn ? 'Matikan Kamera' : 'Aktifkan Kamera';
+    btnCameraToggle.textContent = isCameraOn ? 'Turn off Camera' : 'Turn on Camera';
     btnStart.disabled = !isCameraOn || isCapturing;
     if (btnUploadMode) {
         btnUploadMode.disabled = isCapturing;
@@ -701,8 +723,8 @@ async function selectFrame(element) {
 function changeFilter(filterName) {
     if (isCapturing) return;
     
-    // Fallback to none (Original) if old/saved filter is not one of our new ones
-    const validFilters = ['none', 'clarendon', 'gingham', 'juno', 'crema', 'mono'];
+    // Extended valid filter list including new tab filters
+    const validFilters = ['none', 'bw', 'sepia', 'cold', 'warm', 'crema', 'clarendon', 'gingham', 'juno', 'mono'];
     if (!validFilters.includes(filterName)) {
         filterName = 'none';
     }
@@ -710,9 +732,16 @@ function changeFilter(filterName) {
     video.className = '';
     video.classList.add(`filter-${filterName}`);
     activeFilter = filterName;
+
+    // Sync filter-tabs (horizontal row above video)
+    document.querySelectorAll('.filter-tab').forEach(btn => btn.classList.remove('active'));
+    const activeTab = document.querySelector(`.filter-tab[data-filter="${filterName}"]`);
+    if (activeTab) activeTab.classList.add('active');
+
+    // Sync filter-btn (sidebar grid, legacy)
     document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
-    const btn = document.querySelector(`[data-filter="${filterName}"]`);
-    if (btn) btn.classList.add('active');
+    const activeBtn = document.querySelector(`.filter-btn[data-filter="${filterName}"]`);
+    if (activeBtn) activeBtn.classList.add('active');
 }
 
 async function startPhotoSession() {
@@ -750,7 +779,7 @@ async function startPhotoSession() {
         const frameName = selectedFrame.querySelector('.frame-name').textContent;
 
         carouselPanel.style.display = 'none';
-        filterPanel.style.display = 'none';
+        if (filterPanel) filterPanel.style.display = 'none';
         kioskStripContainer.style.display = 'none';
         kioskFrameOverlay.src = selectedFrameMeta.src;
         kioskFrameOverlay.style.zIndex = selectedFrameMeta.hasTransparentSlots ? '10' : '1';
@@ -803,7 +832,7 @@ async function startUploadSession() {
         const frameName = selectedFrame.querySelector('.frame-name').textContent;
 
         carouselPanel.style.display = 'none';
-        filterPanel.style.display = 'none';
+        if (filterPanel) filterPanel.style.display = 'none';
         kioskStripContainer.style.display = 'none';
         kioskFrameOverlay.src = selectedFrameMeta.src;
         kioskFrameOverlay.style.zIndex = selectedFrameMeta.hasTransparentSlots ? '10' : '1';
@@ -1056,9 +1085,13 @@ function captureSingleSlot(slotNum) {
     slotDiv.style.backgroundRepeat = 'no-repeat';
     slotDiv.classList.add('captured');
 
-    // Show preview inside the active viewport slot
+    // ── LIVE PHOTO EFFECT ──
+    // Tampilkan preview foto dengan animasi "live photo" yang hidup
     const activeSlot = document.getElementById(`viewport-slot-${slotNum}`);
     if (activeSlot) {
+        // Tambah glow effect ke slot
+        activeSlot.classList.add('live-photo-active');
+
         activeSlot.appendChild(viewportPreviewImg);
         viewportPreviewImg.src = base64Data;
         viewportPreviewImg.style.display = 'block';
@@ -1067,9 +1100,22 @@ function captureSingleSlot(slotNum) {
         viewportPreviewImg.style.width = '100%';
         viewportPreviewImg.style.height = '100%';
         viewportPreviewImg.style.objectFit = 'cover';
+
+        // Trigger live photo reveal animation
+        viewportPreviewImg.classList.remove('live-photo-preview', 'hiding');
+        void viewportPreviewImg.offsetWidth; // force reflow
+        viewportPreviewImg.classList.add('live-photo-preview');
+
+        // Hapus glow setelah animasi selesai
+        setTimeout(() => {
+            activeSlot.classList.remove('live-photo-active');
+        }, 1200);
     }
 
     video.style.display = 'none';
+
+    // Play shutter sound effect (Web Audio API - no external file needed)
+    playShutterSound();
 
     setActionState('session');
     btnSlotNext.disabled = false;
@@ -1094,6 +1140,7 @@ function retakeCurrentSlot() {
 
     viewportPreviewImg.style.display = 'none';
     viewportPreviewImg.src = '';
+    viewportPreviewImg.classList.remove('live-photo-preview', 'hiding');
     setActionState('session');
     btnSlotNext.disabled = true;
     btnSlotRetake.disabled = true;
@@ -1213,10 +1260,11 @@ function resetSessionUI() {
 
     kioskStripContainer.style.display = 'none';
     carouselPanel.style.display = 'block';
-    filterPanel.style.display = 'block';
+    if (filterPanel) filterPanel.style.display = 'block';
     setActionState('idle');
     viewportPreviewImg.style.display = 'none';
     viewportPreviewImg.src = '';
+    viewportPreviewImg.classList.remove('live-photo-preview', 'hiding');
     updateCameraControls();
 
     if (selectedFrameMeta) {
@@ -1260,6 +1308,61 @@ function savePhoto() {
     link.click();
     document.body.removeChild(link);
     retakePhoto();
+}
+
+// ── SHUTTER SOUND (Web Audio API, no external file) ──
+function playShutterSound() {
+    try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+
+        // Click sound - short noise burst
+        const bufferSize = audioCtx.sampleRate * 0.06; // 60ms
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 8);
+        }
+
+        const noiseSource = audioCtx.createBufferSource();
+        noiseSource.buffer = noiseBuffer;
+
+        // Bandpass filter for mechanical click character
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 3200;
+        filter.Q.value = 1.5;
+
+        const gainNode = audioCtx.createGain();
+        gainNode.gain.setValueAtTime(0.35, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+        noiseSource.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        noiseSource.start(now);
+        noiseSource.stop(now + 0.08);
+
+        // Subtle low "thud" for body feel
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(60, now + 0.05);
+
+        const oscGain = audioCtx.createGain();
+        oscGain.gain.setValueAtTime(0.2, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+        osc.connect(oscGain);
+        oscGain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+
+        // Cleanup
+        setTimeout(() => audioCtx.close(), 200);
+    } catch (e) {
+        // Silent fail - audio not critical
+    }
 }
 
 document.addEventListener('keydown', (e) => {
