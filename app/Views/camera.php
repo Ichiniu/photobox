@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= esc($settings['app_name']) ?> - Capture Your Moment</title>
+    <title><?= esc($settings['app_name']) ?> -  Your Moment</title>
     <meta name="description" content="Photobooth kiosk app - pilih frame, berfoto per frame, dan hasilkan strip premium.">
     <link rel="stylesheet" href="<?= base_url('assets/css/index.css?v=' . time()) ?>">
 </head>
@@ -144,10 +144,27 @@
         <div class="preview-modal-content">
             <h2 class="text-center" style="font-weight: 800; font-size: 1.8rem;">Pratinjau Hasil Strip</h2>
             <p class="text-center" style="color: var(--text-muted); margin-top: -0.6rem; margin-bottom: 0.3rem;">Apakah kamu menyukai hasilnya?</p>
-            <div class="preview-image-container"><img id="capture-preview-img" src="" alt="Strip Preview"></div>
+            <div class="preview-image-container">
+                <img id="capture-preview-img" src="" alt="Strip Preview">
+                <video id="live-photo-video" style="display:none; max-width:100%; max-height:68vh; border-radius:var(--radius-md); box-shadow:0 8px 30px rgba(0,0,0,0.15);" autoplay loop muted playsinline></video>
+            </div>
+            <!-- Toggle JPG / Live Photo -->
+            <div id="preview-toggle" style="display:flex; gap:0.4rem; justify-content:center; margin-top:0.5rem;">
+                <button id="toggle-jpg" class="btn btn-secondary" style="font-size:0.8rem; padding:0.35rem 0.9rem;" onclick="showPreviewMode('jpg')">
+                    📸 Foto
+                </button>
+                <button id="toggle-live" class="btn btn-secondary" style="font-size:0.8rem; padding:0.35rem 0.9rem; display:none;" onclick="showPreviewMode('live')">
+                    🎬 Live Photo
+                </button>
+            </div>
             <div class="action-panel" style="margin-top: 0.8rem;">
                 <button id="btn-retake" class="btn btn-secondary" onclick="retakePhoto()">Ulangi (Esc)</button>
-                <button id="btn-save" class="btn btn-success" onclick="savePhoto()">Simpan &amp; Unduh (Enter)</button>
+                <button id="btn-save" class="btn btn-success" onclick="savePhoto()">
+                    <span id="save-btn-text">Unduh JPG</span>
+                </button>
+                <button id="btn-save-live" class="btn btn-primary" onclick="saveLivePhoto()" style="display:none;">
+                    🎬 Unduh Live Photo
+                </button>
             </div>
         </div>
     </div>
@@ -260,6 +277,26 @@ let slotPhotos = [];
 let selectedFrameMeta = null;
 let isCameraOn = false;
 let isUploadMode = false;
+
+// ── LIVE PHOTO Recording ──
+let livePhotoRecorder = null;
+let livePhotoChunks = [];
+let slotRecordings = [];  // Array of Blob per-slot
+let livePhotoBlobUrl = null;
+let currentPreviewMode = 'jpg'; // 'jpg' or 'live'
+
+const filtersMap = {
+    none: 'none',
+    bw: 'grayscale(1) contrast(9.2) brightness(9.05)',
+    mono: 'grayscale(1) contrast(1.2) brightness(9.05)',
+    sepia: 'sepia(0.75) contrast(1.0) brightness(1.05)',
+    cold: 'hue-rotate(190deg) saturate(0.85) brightness(1.08)',
+    warm: 'sepia(0.25) saturate(1.3) hue-rotate(-10deg) brightness(1.05)',
+    crema: 'sepia(0.12) contrast(0.9) saturate(0.85) brightness(1.1)',
+    clarendon: 'contrast(1.2) saturate(1.25) hue-rotate(-5deg) brightness(1.05)',
+    gingham: 'brightness(1.05) contrast(0.85) saturate(0.9) sepia(0.15)',
+    juno: 'saturate(1.35) contrast(1.15) brightness(1.05) sepia(0.08) hue-rotate(-10deg)'
+};
 
 const video = document.getElementById('camera-stream');
 const cameraOffState = document.getElementById('camera-off-state');
@@ -773,6 +810,7 @@ async function startPhotoSession() {
         totalSlots = result.total_slots;
         currentTakeNumber = 1;
         slotPhotos = new Array(totalSlots).fill(null);
+        slotRecordings = new Array(totalSlots).fill(null);
         isCapturing = true;
 
         const selectedFrame = document.querySelector('.frame-item.selected');
@@ -825,6 +863,7 @@ async function startUploadSession() {
         totalSlots = result.total_slots;
         currentTakeNumber = 1;
         slotPhotos = new Array(totalSlots).fill(null);
+        slotRecordings = new Array(totalSlots).fill(null);
         isCapturing = true;
         isUploadMode = true;
 
@@ -1017,6 +1056,9 @@ function startCountdown(slotNum) {
     countdownNumber.innerText = count;
     countdownOverlay.classList.add('active');
 
+    // ── Start Live Photo Recording untuk slot ini ──
+    startLivePhotoRecording();
+
     const interval = setInterval(() => {
         count--;
         if (count > 0) {
@@ -1041,14 +1083,6 @@ function captureSingleSlot(slotNum) {
     tempCanvas.height = frameSlot.h;
     const ctx = tempCanvas.getContext('2d');
 
-    const filtersMap = {
-        none: 'none',
-        clarendon: 'contrast(1.2) saturate(1.25) hue-rotate(-5deg) brightness(1.05)',
-        gingham: 'brightness(1.05) contrast(0.85) saturate(0.9) sepia(0.15)',
-        juno: 'saturate(1.35) contrast(1.15) brightness(1.05) sepia(0.08) hue-rotate(-10deg)',
-        crema: 'sepia(0.12) contrast(0.9) saturate(0.85) brightness(1.1)',
-        mono: 'grayscale(1) contrast(1.2) brightness(1.05)'
-    };
     ctx.filter = filtersMap[activeFilter] || 'none';
 
     const sw = video.videoWidth;
@@ -1086,12 +1120,9 @@ function captureSingleSlot(slotNum) {
     slotDiv.classList.add('captured');
 
     // ── LIVE PHOTO EFFECT ──
-    // Tampilkan preview foto dengan animasi "live photo" yang hidup
     const activeSlot = document.getElementById(`viewport-slot-${slotNum}`);
     if (activeSlot) {
-        // Tambah glow effect ke slot
         activeSlot.classList.add('live-photo-active');
-
         activeSlot.appendChild(viewportPreviewImg);
         viewportPreviewImg.src = base64Data;
         viewportPreviewImg.style.display = 'block';
@@ -1100,30 +1131,79 @@ function captureSingleSlot(slotNum) {
         viewportPreviewImg.style.width = '100%';
         viewportPreviewImg.style.height = '100%';
         viewportPreviewImg.style.objectFit = 'cover';
-
-        // Trigger live photo reveal animation
         viewportPreviewImg.classList.remove('live-photo-preview', 'hiding');
-        void viewportPreviewImg.offsetWidth; // force reflow
+        void viewportPreviewImg.offsetWidth;
         viewportPreviewImg.classList.add('live-photo-preview');
-
-        // Hapus glow setelah animasi selesai
-        setTimeout(() => {
-            activeSlot.classList.remove('live-photo-active');
-        }, 1200);
+        setTimeout(() => { activeSlot.classList.remove('live-photo-active'); }, 1200);
     }
 
     video.style.display = 'none';
-
-    // Play shutter sound effect (Web Audio API - no external file needed)
     playShutterSound();
+
+    // Stop Live Photo recording setelah 0.5 detik (rekam momen post-shutter)
+    setTimeout(() => {
+        stopLivePhotoRecording(slotNum);
+    }, 500);
 
     setActionState('session');
     btnSlotNext.disabled = false;
     btnSlotRetake.disabled = false;
 }
 
+// ── LIVE PHOTO RECORDING FUNCTIONS ──
+function startLivePhotoRecording() {
+    if (!localStream) return;
+    try {
+        livePhotoChunks = [];
+        const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+            ? 'video/webm;codecs=vp9'
+            : MediaRecorder.isTypeSupported('video/webm;codecs=vp8')
+                ? 'video/webm;codecs=vp8'
+                : 'video/webm';
+
+        livePhotoRecorder = new MediaRecorder(localStream, {
+            mimeType: mimeType,
+            videoBitsPerSecond: 2500000 // 2.5 Mbps for good quality
+        });
+
+        livePhotoRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) {
+                livePhotoChunks.push(e.data);
+            }
+        };
+
+        livePhotoRecorder.start(100); // Collect data every 100ms
+    } catch (e) {
+        console.warn('Live Photo recording not supported:', e);
+        livePhotoRecorder = null;
+    }
+}
+
+function stopLivePhotoRecording(slotNum) {
+    if (!livePhotoRecorder || livePhotoRecorder.state === 'inactive') return;
+
+    const recorderMimeType = livePhotoRecorder.mimeType || 'video/webm';
+
+    livePhotoRecorder.onstop = () => {
+        if (livePhotoChunks.length > 0) {
+            const blob = new Blob(livePhotoChunks, { type: recorderMimeType });
+            slotRecordings[slotNum - 1] = blob;
+        }
+        livePhotoChunks = [];
+        livePhotoRecorder = null;
+    };
+
+    try {
+        livePhotoRecorder.stop();
+    } catch (e) {
+        console.warn('Error stopping recording:', e);
+        livePhotoRecorder = null;
+    }
+}
+
 function retakeCurrentSlot() {
     slotPhotos[currentTakeNumber - 1] = null;
+    slotRecordings[currentTakeNumber - 1] = null;
     const slotDiv = document.getElementById(`kiosk-slot-${currentTakeNumber}`);
     if (slotDiv) {
         slotDiv.style.backgroundImage = 'none';
@@ -1239,6 +1319,41 @@ async function finalizeSession() {
         if (result.status === 'success') {
             capturedBase64 = result.file_path;
             previewImage.src = result.file_path;
+
+            // ── Compose Live Photo Video (dalam frame layout) ──
+            const hasRecordings = slotRecordings.some(r => r && r.size > 0);
+            const livePhotoVideo = document.getElementById('live-photo-video');
+            const toggleLive = document.getElementById('toggle-live');
+            const btnSaveLive = document.getElementById('btn-save-live');
+
+            if (hasRecordings) {
+                try {
+                    const composedBlob = await composeLivePhotoVideo(
+                        slotRecordings,
+                        selectedFrameMeta,
+                        loadedFrame
+                    );
+                    if (composedBlob && composedBlob.size > 0) {
+                        if (livePhotoBlobUrl) URL.revokeObjectURL(livePhotoBlobUrl);
+                        livePhotoBlobUrl = URL.createObjectURL(composedBlob);
+                        livePhotoVideo.src = livePhotoBlobUrl;
+                        toggleLive.style.display = 'inline-flex';
+                        btnSaveLive.style.display = 'inline-flex';
+                    } else {
+                        toggleLive.style.display = 'none';
+                        btnSaveLive.style.display = 'none';
+                    }
+                } catch (composeErr) {
+                    console.warn('Live Photo compose failed:', composeErr);
+                    toggleLive.style.display = 'none';
+                    btnSaveLive.style.display = 'none';
+                }
+            } else {
+                toggleLive.style.display = 'none';
+                btnSaveLive.style.display = 'none';
+            }
+
+            showPreviewMode('jpg');
             previewModal.classList.add('active');
         } else {
             alert('Finalisasi gagal: ' + result.message);
@@ -1246,9 +1361,181 @@ async function finalizeSession() {
 
         resetSessionUI();
     } catch (err) {
+        console.error('Finalize error:', err);
         alert('Gagal menggabungkan foto dengan frame template.');
         resetSessionUI();
     }
+}
+
+/**
+ * Compose Live Photo: render semua slot video recordings ke dalam
+ * canvas dengan layout frame template → record jadi video WebM.
+ * Hasilnya sama persis layoutnya seperti strip JPG, tapi bergerak.
+ */
+function composeLivePhotoVideo(recordings, frameMeta, frameOverlayImg) {
+    return new Promise((resolve, reject) => {
+        const composeCanvas = document.createElement('canvas');
+        composeCanvas.width = frameMeta.width;
+        composeCanvas.height = frameMeta.height;
+        const ctx = composeCanvas.getContext('2d');
+
+        // Buat video elements untuk tiap slot recording
+        const slotVideos = [];
+        let loadedCount = 0;
+        const validIndices = [];
+
+        for (let i = 0; i < frameMeta.slots.length; i++) {
+            if (recordings[i] && recordings[i].size > 0) {
+                const vid = document.createElement('video');
+                vid.muted = true;
+                vid.playsInline = true;
+                vid.preload = 'auto';
+                const blobUrl = URL.createObjectURL(recordings[i]);
+                vid.src = blobUrl;
+                vid._blobUrl = blobUrl;
+                slotVideos[i] = vid;
+                validIndices.push(i);
+
+                vid.onloadeddata = () => {
+                    loadedCount++;
+                    if (loadedCount === validIndices.length) {
+                        startComposing();
+                    }
+                };
+                vid.onerror = () => {
+                    loadedCount++;
+                    slotVideos[i] = null;
+                    if (loadedCount === validIndices.length) {
+                        startComposing();
+                    }
+                };
+            } else {
+                slotVideos[i] = null;
+            }
+        }
+
+        if (validIndices.length === 0) {
+            resolve(null);
+            return;
+        }
+
+        // Timeout safety: kalau load terlalu lama (5 detik), skip
+        const loadTimeout = setTimeout(() => {
+            console.warn('Live Photo compose timeout');
+            cleanup();
+            resolve(null);
+        }, 5000);
+
+        function cleanup() {
+            slotVideos.forEach(v => {
+                if (v && v._blobUrl) URL.revokeObjectURL(v._blobUrl);
+            });
+        }
+
+        function startComposing() {
+            clearTimeout(loadTimeout);
+
+            // Cari durasi terpendek dari semua video
+            let maxDuration = 0;
+            slotVideos.forEach(v => {
+                if (v && v.duration && isFinite(v.duration)) {
+                    maxDuration = Math.max(maxDuration, v.duration);
+                }
+            });
+            if (maxDuration <= 0) maxDuration = 3; // fallback 3 detik
+
+            // Play semua video
+            slotVideos.forEach(v => { if (v) v.play().catch(() => {}); });
+
+            // Record canvas stream
+            const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+                ? 'video/webm;codecs=vp9'
+                : 'video/webm';
+
+            let stream;
+            try {
+                stream = composeCanvas.captureStream(30); // 30fps
+            } catch (e) {
+                console.warn('captureStream not supported');
+                cleanup();
+                resolve(null);
+                return;
+            }
+
+            const recorder = new MediaRecorder(stream, {
+                mimeType: mimeType,
+                videoBitsPerSecond: 4000000 // 4 Mbps untuk kualitas bagus
+            });
+            const chunks = [];
+
+            recorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) chunks.push(e.data);
+            };
+
+            recorder.onstop = () => {
+                const blob = new Blob(chunks, { type: mimeType });
+                cleanup();
+                resolve(blob);
+            };
+
+            recorder.start(100);
+
+            const startTime = performance.now();
+
+            function renderFrame() {
+                // Background putih
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, composeCanvas.width, composeCanvas.height);
+
+                // Draw setiap slot video ke posisinya
+                for (let i = 0; i < frameMeta.slots.length; i++) {
+                    const s = frameMeta.slots[i];
+                    const vid = slotVideos[i];
+
+                    if (vid && vid.readyState >= 2) {
+                        const vw = vid.videoWidth || s.w;
+                        const vh = vid.videoHeight || s.h;
+                        const targetRatio = s.w / s.h;
+                        const sourceRatio = vw / vh;
+
+                        let sx, sy, sw, sh;
+                        if (sourceRatio > targetRatio) {
+                            sh = vh; sw = vh * targetRatio;
+                            sx = (vw - sw) / 2; sy = 0;
+                        } else {
+                            sw = vw; sh = vw / targetRatio;
+                            sx = 0; sy = (vh - sh) / 2;
+                        }
+
+                        // Mirror horizontal (sama seperti foto)
+                        ctx.save();
+                        ctx.translate(s.x + s.w, s.y);
+                        ctx.scale(-1, 1);
+                        ctx.filter = filtersMap[activeFilter] || 'none';
+                        ctx.drawImage(vid, sx, sy, sw, sh, 0, 0, s.w, s.h);
+                        ctx.filter = 'none';
+                        ctx.restore();
+                    }
+                }
+
+                // Frame overlay di atas semua slot
+                ctx.drawImage(frameOverlayImg, 0, 0, composeCanvas.width, composeCanvas.height);
+
+                const elapsed = (performance.now() - startTime) / 1000;
+                if (elapsed < maxDuration && recorder.state === 'recording') {
+                    requestAnimationFrame(renderFrame);
+                } else {
+                    // Stop semua video
+                    slotVideos.forEach(v => { if (v) v.pause(); });
+                    if (recorder.state === 'recording') {
+                        recorder.stop();
+                    }
+                }
+            }
+
+            requestAnimationFrame(renderFrame);
+        }
+    });
 }
 
 function resetSessionUI() {
@@ -1257,6 +1544,14 @@ function resetSessionUI() {
     isUploadMode = false;
     currentTakeNumber = 1;
     slotPhotos = [];
+    slotRecordings = [];
+
+    // Stop any active recording
+    if (livePhotoRecorder && livePhotoRecorder.state !== 'inactive') {
+        try { livePhotoRecorder.stop(); } catch(e) {}
+    }
+    livePhotoRecorder = null;
+    livePhotoChunks = [];
 
     kioskStripContainer.style.display = 'none';
     carouselPanel.style.display = 'block';
@@ -1270,10 +1565,10 @@ function resetSessionUI() {
     if (selectedFrameMeta) {
         totalSlots = selectedFrameMeta.totalSlots;
         slotPhotos = new Array(totalSlots).fill(null);
+        slotRecordings = new Array(totalSlots).fill(null);
         renderViewportSlots();
         updateViewportSlotsUI(1);
     } else {
-        // Restore video element to viewport container root
         const container = document.querySelector('.viewport-container');
         if (container) {
             container.insertBefore(video, container.firstChild);
@@ -1283,8 +1578,6 @@ function resetSessionUI() {
             video.style.objectFit = '';
             container.appendChild(viewportPreviewImg);
         }
-
-        // Clean up viewport slots
         const viewportSlotsContainer = document.getElementById('viewport-slots-container');
         if (viewportSlotsContainer) {
             viewportSlotsContainer.style.display = 'none';
@@ -1297,6 +1590,19 @@ function retakePhoto() {
     previewModal.classList.remove('active');
     previewImage.src = '';
     capturedBase64 = null;
+
+    // Cleanup live photo video
+    const livePhotoVideo = document.getElementById('live-photo-video');
+    if (livePhotoVideo) {
+        livePhotoVideo.pause();
+        livePhotoVideo.src = '';
+        livePhotoVideo.style.display = 'none';
+    }
+    if (livePhotoBlobUrl) {
+        URL.revokeObjectURL(livePhotoBlobUrl);
+        livePhotoBlobUrl = null;
+    }
+    currentPreviewMode = 'jpg';
 }
 
 function savePhoto() {
@@ -1307,7 +1613,44 @@ function savePhoto() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    retakePhoto();
+    // Jangan langsung tutup modal — user mungkin mau download live photo juga
+}
+
+function saveLivePhoto() {
+    if (!livePhotoBlobUrl) return;
+    const link = document.createElement('a');
+    link.href = livePhotoBlobUrl;
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    link.download = `livephoto_${timestamp}.webm`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function showPreviewMode(mode) {
+    currentPreviewMode = mode;
+    const livePhotoVideo = document.getElementById('live-photo-video');
+    const toggleJpg = document.getElementById('toggle-jpg');
+    const toggleLive = document.getElementById('toggle-live');
+    const btnSaveLive = document.getElementById('btn-save-live');
+
+    if (mode === 'live') {
+        previewImage.style.display = 'none';
+        livePhotoVideo.style.display = 'block';
+        livePhotoVideo.play();
+        toggleJpg.classList.remove('btn-primary');
+        toggleJpg.classList.add('btn-secondary');
+        toggleLive.classList.remove('btn-secondary');
+        toggleLive.classList.add('btn-primary');
+    } else {
+        previewImage.style.display = 'block';
+        livePhotoVideo.style.display = 'none';
+        livePhotoVideo.pause();
+        toggleJpg.classList.remove('btn-secondary');
+        toggleJpg.classList.add('btn-primary');
+        toggleLive.classList.remove('btn-primary');
+        toggleLive.classList.add('btn-secondary');
+    }
 }
 
 // ── SHUTTER SOUND (Web Audio API, no external file) ──
@@ -1427,15 +1770,6 @@ let cropDragOffsetStartY = 0;
 
 // Pinch state
 let cropPinchDist = 0;
-
-const filtersMap = {
-    none: 'none',
-    clarendon: 'contrast(1.2) saturate(1.25) hue-rotate(-5deg) brightness(1.05)',
-    gingham: 'brightness(1.05) contrast(0.85) saturate(0.9) sepia(0.15)',
-    juno: 'saturate(1.35) contrast(1.15) brightness(1.05) sepia(0.08) hue-rotate(-10deg)',
-    crema: 'sepia(0.12) contrast(0.9) saturate(0.85) brightness(1.1)',
-    mono: 'grayscale(1) contrast(1.2) brightness(1.05)'
-};
 
 /**
  * Calculates the distance between two touch points.
@@ -1746,10 +2080,10 @@ window.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const filterGrid = document.querySelector('.filter-grid');
-    if (filterGrid) {
-        filterGrid.addEventListener('click', (e) => {
-            const btn = e.target.closest('.filter-btn');
+    const filterTabsRow = document.getElementById('filter-tabs-row');
+    if (filterTabsRow) {
+        filterTabsRow.addEventListener('click', (e) => {
+            const btn = e.target.closest('.filter-tab');
             if (btn) changeFilter(btn.getAttribute('data-filter'));
         });
     }

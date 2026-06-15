@@ -171,6 +171,7 @@ main {
     border: 1px solid var(--border-color);
     box-shadow: var(--shadow-md);
     transition: aspect-ratio 0.3s ease, max-width 0.3s ease;
+    align-self: center;
 }
 
 .frame-overlay {

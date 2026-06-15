@@ -11,7 +11,7 @@ class SettingsSeeder extends Seeder
         $data = [
             [
                 'key'   => 'app_name',
-                'value' => 'Photobox',
+                'value' => 'Chzan Photobox',
             ],
             [
                 'key'   => 'countdown_duration',
